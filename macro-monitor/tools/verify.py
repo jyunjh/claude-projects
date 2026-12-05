@@ -21,7 +21,7 @@ EXPECTED = ["yieldCurve", "cpi", "laborQuality", "nahb", "pmi", "newOrders",
 TAB_IDS = {"summary", "calendar", "cycle", "headline", "rates", "global", "dollar", "sources"}
 # 鮮度の目安（日）。月次統計は公表が翌月半ば〜、BISは月末値が翌月に出る
 MAX_AGE_DAYS = {"yieldCurve": 10, "twd": 14, "clock18": 10, "cpi": 80, "laborQuality": 70,
-                "nahb": 50, "pmi": 60, "newOrders": 60, "per": 45, "cbDiffusion": 120}
+                "nahb": 50, "pmi": 60, "newOrders": 60, "per": 130, "cbDiffusion": 120}
 DATE_RE = re.compile(r"^\d{4}-\d{2}(-\d{2})?$")
 
 results = []

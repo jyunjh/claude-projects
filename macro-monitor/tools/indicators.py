@@ -399,37 +399,54 @@ def build_clock(raw, bt, today):
 
 
 def build_per(raw, bt):
-    rows = raw["multpl"]["monthly"]
-    pe = monthly(rows)
-    est = [r["d"] for r in rows if r.get("est")]
+    """S&P500 の実績PER（株価 ÷ 過去12ヶ月の報告利益）。出どころは Shiller の月次表。
+
+    利益は決算が出そろうまで2〜3ヶ月遅れる。判定（ランプ）は利益がある最新月で行い、
+    それより後の月は「株価 ÷ 直近の利益」を推定値として点線で添える（判定には使わない）。
+    """
+    src = raw["shiller"]
+    pe = monthly(src["monthly"])
     sig = S.pe_contraction(pe)
     m, v = _latest(pe)
     yoy = sig["values"][m]
     lit = bool(sig["sig"][m])
-    notes = ["実績PER（過去12ヶ月の報告利益ベース）。講義が主に使う予想PERは、無料で取り続けられる出どころが無い。"]
+    last_e = src["monthly"][-1]["e"]
+    est = {o["d"]: round(o["p"] / last_e, 2) for o in src["prices"]}
+    notes = ["実績PER（過去12ヶ月の報告利益ベース）。講義が主に使う予想PERは、無料で取り続けられる出どころが無い。",
+             f"利益は決算が出そろうまで2〜3ヶ月遅れるため、判定は利益が出ている最新月（{m}）で行う。",
+             "2026年11月までは multpl.com から取っていたが、同サイトが接続を受け付けなくなったため Shiller の表に切り替えた。"
+             "過去の値は multpl とほぼ一致する（1871年〜2026年6月の平均差 0.01倍）。ただし直近の数ヶ月は利益の"
+             "見積もり方の違いで最大3倍ほどずれることがある。"]
+    detail = [["1年前", f"{pe[ym_add(m, -12)]:.1f}倍"],
+              ["利益（過去12ヶ月）", f"{last_e:.1f}（{m}）"]]
     if est:
-        notes.append(f"{est[0]}以降は、決算が出そろっていないため multpl による推定値（グラフの点線）。")
+        k = max(est)
+        detail.append(["参考: 最新の株価で計算", f"{est[k]:.1f}倍（{k}。利益は{m}のまま＝推定）"])
+        notes.append(f"{min(est)}以降は利益がまだ無いため、グラフの点線は「その月の株価 ÷ {m}の利益」で計算した推定値。")
+    est_line = dict(est)
+    if est:
+        est_line[m] = v      # 確定の最後の点から点線をつなぐ
     return {
         "id": "per", "tab": "rates", "title": "S&P500 実績PER",
-        "value": v, "valueText": f"{v:.1f}倍" + ("（推定）" if m in est else ""), "asOf": m,
+        "value": v, "valueText": f"{v:.1f}倍", "asOf": m,
         "status": "caution" if lit else "safe",
         "statusText": f"前年比 {yoy:+.1f}% — " + ("縮小している" if lit else "縮小していない"),
         "basis": "B",
         "basisText": "前年よりPERが低い＝縮小。1969年以降の実測: " + _bt(bt, "per")
                      + " 誤報が多いので単独では点灯させず、ターニングポイントの1項目として数える。",
-        "detail": [["1年前", f"{pe[ym_add(m, -12)]:.1f}倍"],
-                   ["最新（日次）", f"{raw['multpl']['latest']['v']:.2f}倍（{raw['multpl']['latest']['d']}）"]],
+        "detail": detail,
         "notes": notes,
         "charts": [
             {"id": "pe", "title": "S&P500 実績PER", "unit": "倍",
-             "series": [{"label": "実績PER", "points": points({k: x for k, x in pe.items() if k not in est or k == (ym_add(est[0], -1) if est else "")}, 2)},
-                        {"label": "推定値", "points": points({k: x for k, x in pe.items() if est and k >= ym_add(est[0], -1)}, 2), "kind": "est"}],
+             "series": [{"label": "実績PER", "points": points(pe, 2)}]
+                       + ([{"label": "推定値（最新の株価 ÷ 直近の利益）", "points": points(est_line, 2), "kind": "est"}]
+                          if est else []),
              "lines": [], "clampMax": 50},
             {"id": "peyoy", "title": "実績PER 前年比", "unit": "%",
              "series": [{"label": "前年比", "points": points(sig["values"], 1)}],
              "lines": [{"v": 0, "label": "0%", "kind": "caution"}], "clampMax": 80, "clampMin": -60},
         ],
-        "sources": _src(raw, extra=("multpl",)),
+        "sources": _src(raw, extra=("shiller",)),
     }
 
 
