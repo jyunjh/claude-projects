@@ -37,7 +37,7 @@ for _code, _label in PMI_COMPONENTS:
 def load_all(use_cache=True, cache_dir=None, max_age_hours=6, log=print):
     """全データを取得する。戻り値: (raw, errors)
 
-    raw["fred"][系列ID] / raw["bis"] / raw["nahb"] / raw["multpl"]
+    raw["fred"][系列ID] / raw["bis"] / raw["nahb"] / raw["shiller"]
     取れなかったものは raw に入らず、errors に {"source","message"} が残る。
     """
     raw, errors = {"fred": {}}, []
@@ -63,10 +63,10 @@ def load_all(use_cache=True, cache_dir=None, max_age_hours=6, log=print):
             if not out["source"].get("cached"):
                 time.sleep(0.4)      # 連続アクセスの間隔をあける
 
-    for name in ("bis", "nahb", "multpl"):
+    for name in ("bis", "nahb", "shiller"):
         def run(name=name):
             mod = __import__(name)
-            fn = {"bis": "fetch_policy_rates", "nahb": "fetch_hmi", "multpl": "fetch_pe"}[name]
+            fn = {"bis": "fetch_policy_rates", "nahb": "fetch_hmi", "shiller": "fetch_pe"}[name]
             return getattr(mod, fn)(cache_dir=cache_dir, use_cache=use_cache, max_age_hours=12)
         out = step(name, run)
         if out:

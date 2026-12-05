@@ -50,7 +50,7 @@ RELEASES = [
 # 予定日を持たない（ほぼ毎日動く・不定期）指標
 NOT_SCHEDULED = [
     {"indicators": ["yieldCurve"], "text": "毎営業日（米財務省の利回り。翌朝の定時更新で反映）"},
-    {"indicators": ["per"], "text": "毎日（multpl の推定値が日々動く。決算が出そろうと確定値に置き換わる）"},
+    {"indicators": ["per"], "text": "月1回程度（Shiller の表が不定期に更新される。利益は決算が出そろうまで2〜3ヶ月遅れる）"},
     {"indicators": ["cbDiffusion"], "text": "不定期（BIS が各国の政策金利をまとめて更新する。公表日の予定表は無い）"},
 ]
 

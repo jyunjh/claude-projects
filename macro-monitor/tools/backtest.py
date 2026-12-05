@@ -69,8 +69,8 @@ def run(raw):
         hmi = monthly(raw["nahb"]["observations"])
         out["nahb"] = evaluate(S.nahb_worse(hmi)["sig"], "1986-01")
         out["nahbBelow50"] = evaluate({k: v < 50 for k, v in hmi.items()}, "1986-01")
-    if "multpl" in raw:
-        pe = monthly(raw["multpl"]["monthly"])
+    if "shiller" in raw:
+        pe = monthly(raw["shiller"]["monthly"])
         out["per"] = evaluate(S.pe_contraction(pe)["sig"], "1969-06")
     return out
 
