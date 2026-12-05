@@ -44,8 +44,34 @@ def render(pdf_path, outdir, scale=2.2):
     print(txt)
 
 
+HIRA2KATA = {c: c + 0x60 for c in range(ord("ぁ"), ord("ゖ") + 1)}
+
+
 def norm(s):
-    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s or ""))
+    """空白除去・NFKC・ひらがな→カタカナ（「にこにこ」と「ニコニコ」を同一視する）。"""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s or "")).translate(HIRA2KATA)
+
+
+def loosely_in(needle, hay):
+    """needle の文字が hay に順番どおり、近い範囲（長さの3倍以内）に並んでいるか。
+    予定表PDFのテキスト層は「工作こうさくタイム」のように振り仮名が割り込むことがある。"""
+    if not needle:
+        return False
+    if needle in hay:
+        return True
+    limit = len(needle) * 3
+    start = hay.find(needle[0])
+    while start != -1:
+        j, ok = start, True
+        for ch in needle[1:]:
+            j = hay.find(ch, j + 1, start + limit)
+            if j == -1:
+                ok = False
+                break
+        if ok:
+            return True
+        start = hay.find(needle[0], start + 1)
+    return False
 
 
 def time_forms(hm):
@@ -65,9 +91,13 @@ def check(pdf_path, events_path):
     events = json.loads(Path(events_path).read_text(encoding="utf-8"))
     miss = []
     for e in events:
-        # 行事名の核（番号・括弧書き・記号を除いた先頭6文字）が原文にあるか
-        core = norm(re.sub(r"[①-⑳『』「」【】]|[（(].*?[)）]", "", e.get("title") or ""))[:6]
-        ok_title = bool(core) and core in text
+        # 行事名を記号・括弧・空白で区切り、最も長い部分（＝固有の名前）が原文にあるか。
+        # 先頭数文字で探すと「工作こうさくタイム」のような振り仮名の割り込みや、
+        # 「回せ!ディアボロ教室」「子育て講座『…』」のような前置きで誤検知する。
+        parts = [norm(p) for p in re.split(r"[\s『』「」【】〈〉<>()（）!！?？・~〜、。:：/]+|[①-⑳]",
+                                           unicodedata.normalize("NFKC", e.get("title") or ""))]
+        core = max(parts, key=len, default="")
+        ok_title = len(core) >= 2 and loosely_in(core, text)
         ok_time = not e.get("start") or any(f in text for f in time_forms(e["start"]))
         if not (ok_title and ok_time):
             miss.append((e.get("date"), e.get("title"), e.get("start"), ok_title, ok_time))
